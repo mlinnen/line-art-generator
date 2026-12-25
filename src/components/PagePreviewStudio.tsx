@@ -45,6 +45,7 @@ interface PagePreviewStudioProps {
   onPageTitleChange: (val: string) => void;
   onPrint: () => void;
   onUseAsReference: (page: ActivePage) => void;
+  onPreviewRendered?: (dataUrl: string | null) => void;
   onError: (msg: string | null) => void;
 }
 
@@ -62,6 +63,7 @@ export function PagePreviewStudio({
   onPageTitleChange,
   onPrint,
   onUseAsReference,
+  onPreviewRendered,
   onError,
 }: PagePreviewStudioProps) {
   const [renderedPreviewUrl, setRenderedPreviewUrl] = useState<string | null>(null);
@@ -74,6 +76,7 @@ export function PagePreviewStudio({
   useEffect(() => {
     if (!activePage?.sourceUrl) {
       setRenderedPreviewUrl(null);
+      onPreviewRendered?.(null);
       return;
     }
 
@@ -87,7 +90,9 @@ export function PagePreviewStudio({
           dpi: 130,
         });
         if (!cancelled) {
-          setRenderedPreviewUrl(canvas.toDataURL('image/png'));
+          const url = canvas.toDataURL('image/png');
+          setRenderedPreviewUrl(url);
+          onPreviewRendered?.(url);
         }
       } catch (err) {
         if (!cancelled) {

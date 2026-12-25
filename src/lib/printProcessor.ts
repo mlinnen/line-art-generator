@@ -98,8 +98,8 @@ export async function renderPrintablePageCanvas(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Print-safe outer margin (0.48 in)
-  const margin = Math.round(0.48 * dpi);
+  // Print-safe outer margin (0.38 in)
+  const margin = Math.round(0.38 * dpi);
   const titleText = options.pageTitle.trim();
   const titleBand = titleText ? Math.round(0.46 * dpi) : 0;
 

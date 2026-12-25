@@ -1271,11 +1271,20 @@ body {
 
 @media print {
   html,
-  body {
-    background: #ffffff !important;
-    background-image: none !important;
+  body,
+  #root {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
   }
 
   .app-shell,
@@ -1284,21 +1293,33 @@ body {
   }
 
   .print-only-sheet {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 100vw;
-    height: 100vh;
-    margin: 0;
-    padding: 0;
-    background: #ffffff;
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
   .print-only-img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: min(100%, var(--print-max-w, 8.4in)) !important;
+    max-height: min(100%, var(--print-max-h, 10.9in)) !important;
+    margin: 0 auto !important;
+    object-fit: contain !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
 

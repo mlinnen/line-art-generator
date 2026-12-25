@@ -379,11 +379,27 @@ export function App() {
         dpi: 260,
       });
       const dataUrl = canvas.toDataURL('image/png');
+      const probe = new Image();
+      probe.src = dataUrl;
+      await probe.decode();
       setPrintImageUrl(dataUrl);
-      // Allow React to paint the print-only image before opening the print dialog
-      window.setTimeout(() => {
-        window.print();
-      }, 120);
+
+      const prevScrollY = window.scrollY;
+      window.scrollTo(0, 0);
+      await new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => resolve());
+        });
+      });
+
+      window.addEventListener(
+        'afterprint',
+        () => {
+          window.scrollTo(0, prevScrollY);
+        },
+        { once: true }
+      );
+      window.print();
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Could not prepare page for printing.');
     }
@@ -532,6 +548,7 @@ export function App() {
               onPageTitleChange={setPageTitle}
               onPrint={() => void handlePrint()}
               onUseAsReference={(p) => void handleUseAsReference(p)}
+              onPreviewRendered={setPrintImageUrl}
               onError={setErrorBanner}
             />
           </div>
