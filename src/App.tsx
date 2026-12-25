@@ -74,7 +74,7 @@ export function App() {
   const [prompt, setPrompt] = useState('');
   const [pageFormat, setPageFormat] = useState<PageFormatId>('letter-portrait');
   const [complexity, setComplexity] = useState<ComplexityId>('medium');
-  const [resolution, setResolution] = useState<ResolutionId>('2K');
+  const [resolution, setResolution] = useState<ResolutionId>('1K');
   const [referenceImage, setReferenceImage] = useState<ReferenceImagePayload | null>(null);
 
   // Print finishing state
