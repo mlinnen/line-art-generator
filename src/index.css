@@ -883,18 +883,21 @@ body {
 
 .paper-empty,
 .paper-state {
-  padding: 28px;
+  padding: clamp(12px, 4%, 28px);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
+  max-height: 100%;
 }
 
 .empty-illustration {
-  width: 170px;
+  width: clamp(88px, 34%, 170px);
   height: auto;
-  margin-bottom: 6px;
+  max-height: 92px;
+  margin-bottom: 2px;
 }
 
 .ink-icon {
