@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection generations (ID: auto-generated) -> created exclusively by Cloud Run backend (Admin SDK).
+//   Fields: ownerId: string (<=128, required, immutable), ownerEmail: string (<=254, required),
+//           prompt: string (<=1000, required), styleId: string (<=64, required),
+//           pageFormat: string (<=32, required), resolution: string (<=8, required),
+//           complexity: string (<=16, required), hasReferenceImage: bool (required),
+//           model: string (<=64, required), createdAt: timestamp (required).
+// Collection allowlist (ID: normalized lowercase email) -> managed exclusively by Cloud Run backend (Admin SDK).
+//   Fields: email: string (<=254, required), enabled: bool (required), note: string (<=200, optional),
+//           addedBy: string (<=254, required), addedAt: timestamp (required).
+//
+// Access Matrix:
+// - /generations/{generationId}:
+//     get, list, delete: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//     create, update: denied (server-only via Admin SDK)
+// - /allowlist/{email}:
+//     get, list, create, update, delete: denied (server-only via Admin SDK)
+// - /{document=**}:
+//     all operations: denied by default
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /generations/{generationId} {
+      allow get: if isDocOwner();
+      allow list: if isDocOwner();
+      allow delete: if isDocOwner();
+      allow create, update: if false;
+    }
+
+    match /allowlist/{email} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

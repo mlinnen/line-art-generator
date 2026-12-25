@@ -1,0 +1,19 @@
+{
+  "name": "line-art-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Authenticated Cloud Run backend for Ink & Paper Coloring Page Studio using Nano Banana 3",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.4.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

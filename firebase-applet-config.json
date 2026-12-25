@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyDcTX02VPbSfgm8yQEuhuDf99h5WWIXVFk",
+  "appId": "1:456862388384:web:bdbc70a5a8515cfb7bb9c5",
+  "authDomain": "gen-lang-client-0643789999.firebaseapp.com",
+  "messagingSenderId": "456862388384",
+  "projectId": "gen-lang-client-0643789999",
+  "projectNumber": "456862388384",
+  "storageBucket": "gen-lang-client-0643789999.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "line-art-generator-db"
+}
