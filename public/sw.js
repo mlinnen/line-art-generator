@@ -1,4 +1,4 @@
-const CACHE_NAME = 'line-art-studio-v2';
+const CACHE_NAME = 'line-art-studio-v3';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
