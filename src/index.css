@@ -1303,14 +1303,15 @@ body {
   html,
   body,
   #root {
+    position: static !important;
     width: 100% !important;
-    height: 100% !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
+    height: auto !important;
     min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: hidden !important;
+    overflow: visible !important;
     background: #ffffff !important;
     background-image: none !important;
     font-size: 0 !important;
@@ -1324,15 +1325,14 @@ body {
 
   .print-only-sheet {
     display: block !important;
-    position: fixed !important;
-    inset: 0 !important;
+    position: static !important;
     width: 100% !important;
-    height: 100% !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: hidden !important;
+    overflow: visible !important;
     background: #ffffff !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
@@ -1342,10 +1342,10 @@ body {
 
   .print-only-img {
     display: block !important;
-    width: auto !important;
+    width: var(--print-width, 99%) !important;
     height: auto !important;
-    max-width: min(100%, var(--print-max-w, 8.4in)) !important;
-    max-height: min(100%, var(--print-max-h, 10.9in)) !important;
+    max-width: 100% !important;
+    max-height: var(--print-max-h, 10.9in) !important;
     margin: 0 auto !important;
     object-fit: contain !important;
     break-inside: avoid !important;

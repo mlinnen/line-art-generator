@@ -31,8 +31,15 @@ export function PrintSheet({ printImageUrl, pageFormat }: PrintSheetProps) {
 
   if (!printImageUrl) return null;
 
+  const printWidthPct =
+    pageFormat === 'letter-landscape'
+      ? '96.5%'
+      : pageFormat === 'a4-landscape'
+        ? '95.5%'
+        : '99%';
+
   const sheetStyle = {
-    '--print-max-w': `${(format.widthIn - 0.1).toFixed(2)}in`,
+    '--print-width': printWidthPct,
     '--print-max-h': `${(format.heightIn - 0.1).toFixed(2)}in`,
   } as CSSProperties;
 
