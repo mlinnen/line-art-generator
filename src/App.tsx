@@ -219,7 +219,7 @@ export function App() {
     const localMap = new Map<string, StoredPageBlob>();
     for (const item of localBlobs) {
       localMap.set(item.id, item);
-      if (!blobUrlsRef.current.has(item.id)) {
+      if (!blobUrlsRef.current.has(item.id) && item.blob instanceof Blob) {
         blobUrlsRef.current.set(item.id, URL.createObjectURL(item.blob));
       }
     }
@@ -332,21 +332,6 @@ export function App() {
       const localUrl = URL.createObjectURL(blob);
       blobUrlsRef.current.set(result.id, localUrl);
 
-      await saveLocalPage({
-        id: result.id,
-        ownerId: currentUser.uid,
-        blob,
-        mimeType: result.mimeType,
-        prompt: result.prompt,
-        styleId: result.styleId,
-        pageFormat: result.pageFormat,
-        resolution: result.resolution,
-        complexity: result.complexity,
-        hasReferenceImage: result.hasReferenceImage,
-        createdAt: result.createdAt,
-      });
-      await refreshLocalPages(currentUser.uid);
-
       setActivePage({
         id: result.id,
         sourceUrl: localUrl,
@@ -357,10 +342,36 @@ export function App() {
         complexity: result.complexity,
         createdAt: result.createdAt,
       });
+
+      try {
+        await saveLocalPage({
+          id: result.id,
+          ownerId: currentUser.uid,
+          blob,
+          mimeType: result.mimeType,
+          prompt: result.prompt,
+          styleId: result.styleId,
+          pageFormat: result.pageFormat,
+          resolution: result.resolution,
+          complexity: result.complexity,
+          hasReferenceImage: result.hasReferenceImage,
+          createdAt: result.createdAt,
+        });
+        await refreshLocalPages(currentUser.uid);
+      } catch (storageErr) {
+        console.warn('Could not save generated page to offline gallery:', storageErr);
+      }
     } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? err.message : 'Something went wrong while creating your page.'
-      );
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : typeof err === 'object' &&
+              err !== null &&
+              'message' in err &&
+              typeof (err as { message: unknown }).message === 'string'
+            ? (err as { message: string }).message
+            : 'Something went wrong while creating your page.';
+      setErrorBanner(message);
     } finally {
       setIsGenerating(false);
     }
