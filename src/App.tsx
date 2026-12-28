@@ -26,7 +26,8 @@ import {
 } from './lib/api';
 import {
   base64ToBlob,
-  renderPrintablePageCanvas,
+  createPrintablePdfFileFromDataUrl,
+  shareOrOpenPdfFile,
 } from './lib/printProcessor';
 import {
   deleteLocalPage,
@@ -86,8 +87,24 @@ export function App() {
   // Studio output & error state
   const [activePage, setActivePage] = useState<ActivePage | null>(null);
   const [printImageUrl, setPrintImageUrl] = useState<string | null>(null);
+  const [printFallbackVisible, setPrintFallbackVisible] = useState(false);
+  const printFallbackTimerRef = useRef<number | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPrintFallbackVisible(false);
+    if (printFallbackTimerRef.current !== null) {
+      window.clearTimeout(printFallbackTimerRef.current);
+      printFallbackTimerRef.current = null;
+    }
+    return () => {
+      if (printFallbackTimerRef.current !== null) {
+        window.clearTimeout(printFallbackTimerRef.current);
+        printFallbackTimerRef.current = null;
+      }
+    };
+  }, [activePage?.id]);
 
   // Gallery & Admin modals
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -377,42 +394,99 @@ export function App() {
     }
   };
 
-  const handlePrint = async () => {
-    if (!activePage) return;
+  const handlePrint = () => {
+    if (!activePage || !printImageUrl) return;
+    setErrorBanner(null);
+    setPrintFallbackVisible(false);
+
+    if (printFallbackTimerRef.current !== null) {
+      window.clearTimeout(printFallbackTimerRef.current);
+      printFallbackTimerRef.current = null;
+    }
+
+    const prevScrollY = window.scrollY;
+    let printStarted = false;
+    const printMql = window.matchMedia?.('print');
+
+    const cleanup = () => {
+      if (printFallbackTimerRef.current !== null) {
+        window.clearTimeout(printFallbackTimerRef.current);
+        printFallbackTimerRef.current = null;
+      }
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+      printMql?.removeEventListener?.('change', onPrintMediaChange);
+    };
+
+    const markPrintStarted = () => {
+      printStarted = true;
+      if (printFallbackTimerRef.current !== null) {
+        window.clearTimeout(printFallbackTimerRef.current);
+        printFallbackTimerRef.current = null;
+      }
+      setPrintFallbackVisible(false);
+    };
+
+    const onBeforePrint = () => {
+      markPrintStarted();
+    };
+
+    const onPrintMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        markPrintStarted();
+      }
+    };
+
+    const onAfterPrint = () => {
+      cleanup();
+      window.scrollTo(0, prevScrollY);
+    };
+
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    printMql?.addEventListener?.('change', onPrintMediaChange);
+
+    try {
+      const t0 = performance.now();
+      window.scrollTo(0, 0);
+      window.print();
+      if (performance.now() - t0 > 250) {
+        markPrintStarted();
+      }
+    } catch (err) {
+      cleanup();
+      window.scrollTo(0, prevScrollY);
+      setErrorBanner(err instanceof Error ? err.message : 'Could not open the print dialog.');
+      return;
+    }
+
+    printFallbackTimerRef.current = window.setTimeout(() => {
+      if (!printStarted) {
+        window.scrollTo(0, prevScrollY);
+        cleanup();
+        setPrintFallbackVisible(true);
+      }
+    }, 1200);
+  };
+
+  const handleSharePrintPdf = () => {
+    if (!activePage || !printImageUrl) return;
     setErrorBanner(null);
     try {
-      const canvas = await renderPrintablePageCanvas(activePage.sourceUrl, {
+      const pdfFile = createPrintablePdfFileFromDataUrl(
+        printImageUrl,
         pageFormat,
-        bwCleanup,
-        threshold,
-        borderStyle,
         pageTitle,
-        dpi: 260,
-      });
-      const dataUrl = canvas.toDataURL('image/png');
-      const probe = new Image();
-      probe.src = dataUrl;
-      await probe.decode();
-      setPrintImageUrl(dataUrl);
-
-      const prevScrollY = window.scrollY;
-      window.scrollTo(0, 0);
-      await new Promise<void>((resolve) => {
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => resolve());
-        });
-      });
-
-      window.addEventListener(
-        'afterprint',
-        () => {
-          window.scrollTo(0, prevScrollY);
-        },
-        { once: true }
+        activePage.prompt
       );
-      window.print();
+      void shareOrOpenPdfFile(pdfFile, pageTitle.trim() || 'Coloring Page')
+        .then(() => setPrintFallbackVisible(false))
+        .catch((err) => {
+          if (err instanceof Error && err.name === 'AbortError') return;
+          setErrorBanner(err instanceof Error ? err.message : 'Could not share printable PDF.');
+        });
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : 'Could not prepare page for printing.');
+      setErrorBanner(err instanceof Error ? err.message : 'Could not prepare printable PDF.');
     }
   };
 
@@ -557,9 +631,12 @@ export function App() {
               onBorderStyleChange={setBorderStyle}
               pageTitle={pageTitle}
               onPageTitleChange={setPageTitle}
-              onPrint={() => void handlePrint()}
+              onPrint={handlePrint}
               onUseAsReference={(p) => void handleUseAsReference(p)}
               onPreviewRendered={setPrintImageUrl}
+              printFallbackVisible={printFallbackVisible}
+              onSharePrintPdf={handleSharePrintPdf}
+              onDismissPrintFallback={() => setPrintFallbackVisible(false)}
               onError={setErrorBanner}
             />
           </div>

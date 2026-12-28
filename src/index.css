@@ -925,6 +925,43 @@ body {
   margin-bottom: 16px;
 }
 
+.print-fallback-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background: var(--warn-bg);
+  border: 1px solid #ead89f;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+
+.print-fallback-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  flex: 1 1 200px;
+}
+
+.print-fallback-copy strong {
+  font-weight: 600;
+}
+
+.print-fallback-copy span {
+  color: var(--ink-soft);
+}
+
+.print-fallback-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .finish-controls {
   background: #ffffff;
   border: 1px solid var(--line);

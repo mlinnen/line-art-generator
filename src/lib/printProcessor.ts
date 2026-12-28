@@ -262,3 +262,41 @@ export async function downloadPrintablePdf(
   pdf.addImage(dataUrl, 'PNG', 0, 0, format.pdfWidth, format.pdfHeight, undefined, 'FAST');
   pdf.save(makeSafeFilename(options.pageTitle, fallbackName, 'pdf'));
 }
+
+export function createPrintablePdfFileFromDataUrl(
+  dataUrl: string,
+  pageFormat: PageFormatId,
+  pageTitle: string,
+  fallbackName: string
+): File {
+  const format = getPageFormatById(pageFormat);
+  const pdf = new jsPDF({
+    orientation: format.orientation,
+    unit: format.pdfUnit,
+    format: format.pdfFormat,
+    compress: true,
+  });
+  pdf.addImage(dataUrl, 'PNG', 0, 0, format.pdfWidth, format.pdfHeight, undefined, 'FAST');
+  const blob = pdf.output('blob');
+  return new File([blob], makeSafeFilename(pageTitle, fallbackName, 'pdf'), {
+    type: 'application/pdf',
+  });
+}
+
+export function shareOrOpenPdfFile(
+  pdfFile: File,
+  title: string
+): Promise<'shared' | 'opened'> {
+  const nav = navigator as Navigator & {
+    canShare?: (data?: ShareData) => boolean;
+    share?: (data?: ShareData) => Promise<void>;
+  };
+  const shareData: ShareData = { files: [pdfFile], title };
+  if (typeof nav.share === 'function' && (!nav.canShare || nav.canShare(shareData))) {
+    return nav.share(shareData).then(() => 'shared');
+  }
+  const url = URL.createObjectURL(pdfFile);
+  window.open(url, '_blank', 'noopener');
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return Promise.resolve('opened');
+}

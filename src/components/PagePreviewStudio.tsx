@@ -5,7 +5,9 @@ import {
   Loader2,
   Printer,
   RefreshCw,
+  Share,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import {
   getPageFormatById,
@@ -46,6 +48,9 @@ interface PagePreviewStudioProps {
   onPrint: () => void;
   onUseAsReference: (page: ActivePage) => void;
   onPreviewRendered?: (dataUrl: string | null) => void;
+  printFallbackVisible?: boolean;
+  onSharePrintPdf?: () => void;
+  onDismissPrintFallback?: () => void;
   onError: (msg: string | null) => void;
 }
 
@@ -64,6 +69,9 @@ export function PagePreviewStudio({
   onPrint,
   onUseAsReference,
   onPreviewRendered,
+  printFallbackVisible,
+  onSharePrintPdf,
+  onDismissPrintFallback,
   onError,
 }: PagePreviewStudioProps) {
   const [renderedPreviewUrl, setRenderedPreviewUrl] = useState<string | null>(null);
@@ -81,6 +89,7 @@ export function PagePreviewStudio({
     }
 
     let cancelled = false;
+    let hdTimer: number | null = null;
     setRendering(true);
 
     const timer = window.setTimeout(async () => {
@@ -93,6 +102,27 @@ export function PagePreviewStudio({
           const url = canvas.toDataURL('image/png');
           setRenderedPreviewUrl(url);
           onPreviewRendered?.(url);
+
+          // Pre-render and pre-decode a crisp 220 DPI sheet quietly so Print Page can invoke window.print() synchronously.
+          hdTimer = window.setTimeout(async () => {
+            if (cancelled) return;
+            try {
+              const hdCanvas = await renderPrintablePageCanvas(activePage.sourceUrl, {
+                ...printOpts,
+                dpi: 220,
+              });
+              if (cancelled) return;
+              const hdUrl = hdCanvas.toDataURL('image/png');
+              const probe = new Image();
+              probe.src = hdUrl;
+              await probe.decode();
+              if (!cancelled) {
+                onPreviewRendered?.(hdUrl);
+              }
+            } catch (hdErr) {
+              console.warn('Could not pre-render HD print sheet:', hdErr);
+            }
+          }, 240);
         }
       } catch (err) {
         if (!cancelled) {
@@ -106,6 +136,9 @@ export function PagePreviewStudio({
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      if (hdTimer !== null) {
+        window.clearTimeout(hdTimer);
+      }
     };
   }, [activePage?.sourceUrl, pageFormat, bwCleanup, threshold, borderStyle, pageTitle]);
 
@@ -222,7 +255,7 @@ export function PagePreviewStudio({
                 id="print-page-btn"
                 className="btn btn-ink"
                 onClick={onPrint}
-                disabled={isGenerating}
+                disabled={isGenerating || !renderedPreviewUrl}
               >
                 <Printer size={16} />
                 <span>Print Page</span>
@@ -256,6 +289,39 @@ export function PagePreviewStudio({
                 <span>Save PNG</span>
               </button>
             </div>
+
+            {printFallbackVisible && onSharePrintPdf && (
+              <div className="print-fallback-bar" role="status" aria-live="polite">
+                <div className="print-fallback-copy">
+                  <strong>Print dialog didn&apos;t open?</strong>
+                  <span>
+                    iOS can block direct printing in some modes. Open the share sheet to AirPrint a
+                    full-page PDF.
+                  </span>
+                </div>
+                <div className="print-fallback-actions">
+                  <button
+                    type="button"
+                    id="share-print-pdf-btn"
+                    className="btn btn-primary btn-sm"
+                    onClick={onSharePrintPdf}
+                  >
+                    <Share size={14} />
+                    <span>Share / AirPrint PDF</span>
+                  </button>
+                  {onDismissPrintFallback && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={onDismissPrintFallback}
+                      aria-label="Dismiss print tip"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="finish-controls">
               <div className="finish-header">

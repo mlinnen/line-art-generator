@@ -45,7 +45,13 @@ export function PrintSheet({ printImageUrl, pageFormat }: PrintSheetProps) {
 
   return (
     <div className="print-only-sheet" style={sheetStyle} aria-hidden="true">
-      <img src={printImageUrl} alt="" className="print-only-img" />
+      <img
+        src={printImageUrl}
+        alt=""
+        className="print-only-img"
+        decoding="sync"
+        loading="eager"
+      />
     </div>
   );
 }
